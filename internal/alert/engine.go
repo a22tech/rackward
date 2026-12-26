@@ -949,6 +949,17 @@ func (l *Loop) allTargets(ctx context.Context) map[string]string {
 	return out
 }
 
+// SendSOC only uses an explicitly named SOC destination.
+func (l *Loop) SendSOC(ctx context.Context, name, text string) error {
+	l.init()
+	targets := l.allTargets(ctx)
+	service := Service(targets[name])
+	if (service != "discord" && service != "ntfy" && service != "telegram") || name != "soc-"+service {
+		return fmt.Errorf("invalid SOC channel")
+	}
+	return sendTo(ctx, l.Sender, targets, name, "Rackward SOC", strings.ReplaceAll(text, "@", "(at)"))
+}
+
 // Test sends a test message to a named target now and records it.
 func (l *Loop) Test(ctx context.Context, target string) error {
 	l.init()
