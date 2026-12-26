@@ -1,7 +1,7 @@
 FROM node:22-bookworm AS web
 WORKDIR /src/web
 COPY web/ ./
-RUN npm ci --no-audit --no-fund && npm run build
+RUN npm ci --no-audit --no-fund && npm test -- src/fold.test.ts && npm run build
 
 FROM golang:1.27.5-bookworm AS build
 WORKDIR /src
@@ -10,8 +10,8 @@ RUN go mod download && go mod verify
 COPY . .
 COPY --from=web /src/web/dist ./web/dist
 ENV CGO_ENABLED=0
-RUN go test internal/api/socdata.go internal/api/socdata_test.go && go test ./internal/collector/proxmox ./internal/collector/snmp ./internal/collector/router ./internal/config ./internal/sources ./internal/scrub
-RUN GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v1.20.0-lab.4 -X main.commit=d419940+lab.4" -o /out/rackward ./cmd/rackward
+RUN go test internal/api/socdata.go internal/api/socdata_test.go && go test ./internal/correlate ./internal/collector/proxmox ./internal/collector/snmp ./internal/collector/router ./internal/config ./internal/sources ./internal/scrub
+RUN GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v1.20.0-lab.5 -X main.commit=d419940+lab.5" -o /out/rackward ./cmd/rackward
 RUN cd /out && sha256sum rackward > SHA256SUMS
 
 FROM scratch AS export
