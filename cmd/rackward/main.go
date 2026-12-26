@@ -511,6 +511,9 @@ func runServer(ctx context.Context, cfg *config.Config, lab *demo.Lab, log *slog
 			})
 		}
 	}
+	if lab == nil && authCfg.Mode == api.AuthPassword {
+		bg.run("SOC", func(ctx context.Context) error { return api.RunSOC(ctx, st, alerts) })
+	}
 	handler := api.New(api.Deps{
 		Log:     log,
 		Store:   st,
