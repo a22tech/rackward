@@ -228,7 +228,7 @@ func (c *OpenWrt) login(ctx context.Context) error {
 	c.session = r.Session
 	if w := owWrites(r.ACLs); len(w) > 0 && !c.warned {
 		c.warned = true
-		c.log.Warn("openwrt: this login can change the router; give it only read ACLs (setup guide Â§5a)",
+		c.log.Warn("openwrt: this login can change the router; give it only read ACLs (setup guide §5a)",
 			"collector", c.name, "write", w)
 	}
 	return nil
@@ -369,7 +369,7 @@ func ParseOpenWrt(name string, raw collector.Raw) (*collector.Snapshot, error) {
 	_, at, _ := readStamp(raw)
 
 	// VLAN devices from the network config: 802.1q devices (name, ifname, vid)
-	// and DSA bridge VLANs (br-lan + vlan N â†’ "br-lan.N").
+	// and DSA bridge VLANs (br-lan + vlan N → "br-lan.N").
 	type vlanDev struct {
 		parent string
 		vid    int
@@ -719,7 +719,7 @@ func owKind(devtype, typ string) model.InterfaceKind {
 			return model.IfEthernet
 		}
 	}
-	return model.IfVirtual // wireguard, tunnels, ppp, macvlan, vethâ€¦
+	return model.IfVirtual // wireguard, tunnels, ppp, macvlan, veth…
 }
 
 // wgFresh: a WireGuard peer is connected when its last handshake is this
