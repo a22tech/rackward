@@ -9,3 +9,10 @@
 .soc .soc-track div{height:100%;transition:width .25s}
 .soc .card>div:not(:first-child)>.soc-label{margin-top:16px}
 .soc h2{margin:18px 0 14px;font-size:18px}
+
+.soc summary{cursor:pointer;color:inherit;font-size:13px;margin:12px 0}
+.soc details{font-size:13px;line-height:1.55}
+.soc .soc-tag{display:inline-block;margin:7px 7px 0 0;padding:4px 8px;border:1px solid #8794aa50;border-radius:6px;font-size:12px}
+.soc .soc-scroll{max-height:300px;overflow:auto}
+.soc .soc-warning{padding:10px 14px;border-left:3px solid #efbd59;background:#efbd591a;margin-bottom:8px}
+.soc select{margin-bottom:10px}
