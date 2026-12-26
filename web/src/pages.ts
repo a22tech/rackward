@@ -6,7 +6,7 @@ import type { IconName } from "./Icons";
 
 export type NavPage =
   | "home" | "map" | "racks" | "floors" | "domains" | "ipam" | "exposure" | "models"
-  | "services" | "health" | "backups" | "power" | "updates" | "configs" | "alerts" | "logs" | "media"
+  | "services" | "soc" | "health" | "backups" | "power" | "updates" | "configs" | "alerts" | "logs" | "media"
   | "notes" | "recovery" | "assets" | "labels" | "showcase"
   | "start" | "sources" | "account";
 
@@ -36,6 +36,7 @@ export const pages: PageInfo[] = [
   page("exposure", "Exposure", "shield", "Network", "What the internet can reach."),
   page("models", "Models", "models", "Network", "Which hardware model each faceplate is drawn from."),
   page("services", "Services", "services", "Monitoring", "Uptime checks for every service found."),
+  page("soc", "SOC", "shield", "Monitoring", "Guest resources, Wazuh agents and lab updates."),
   page("health", "Health", "health", "Monitoring", "Disks, pools, storage and certificates."),
   page("backups", "Backups", "backup", "Monitoring", "What's protected, what isn't, and what failed."),
   page("power", "Power", "power", "Monitoring", "UPSes, power draw and what a power cut takes down."),
@@ -62,7 +63,7 @@ export function pageInfo(p: string): PageInfo | undefined {
 
 /** What the sidebar shows until someone chooses (decision 0049). */
 export const defaultNav: NavPage[] = [
-  "home", "map", "racks", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
+  "home", "map", "racks", "soc", "services", "backups", "power", "updates", "alerts", "logs", "media", "sources",
 ];
 
 /** Always at the bottom of the sidebar (with a login), so never one of its tabs. */

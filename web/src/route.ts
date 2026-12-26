@@ -18,6 +18,7 @@ export type Route =
   | { page: "start" } // Get started: the setup checklist (decision 0027)
   | { page: "account" }
   | { page: "settings" } // every page, what's pinned, the start page, appearance, exports
+  | { page: "soc" }
   | { page: "health"; tab?: "space" } // tab: how full everything is (decision 0097)
   | { page: "ipam"; tab?: "vlans" } // M16
   | { page: "exposure" } // M17
@@ -93,6 +94,7 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "start") return { page: "start" };
   if (parts[0] === "account") return { page: "account" };
   if (parts[0] === "settings") return { page: "settings" };
+  if (parts[0] === "soc") return { page: "soc" };
   if (parts[0] === "health") return { page: "health", tab: parts[1] === "space" ? "space" : undefined };
   if (parts[0] === "exposure") return { page: "exposure" };
   if (parts[0] === "backups") return { page: "backups" };
@@ -146,6 +148,7 @@ export function href(r: Route): string {
       return "#/account";
     case "settings":
       return "#/settings";
+    case "soc": return "#/soc";
     case "health":
       return r.tab ? `#/health/${r.tab}` : "#/health";
     case "exposure":
