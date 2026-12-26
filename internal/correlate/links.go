@@ -164,6 +164,10 @@ func (s *state) behindUnmanaged(manual []cand) []cand {
 			sw, u := pair[0], pair[1]
 			d := s.devs[u.dev]
 			v := s.fdbViews[sw]
+			if d != nil && d.Kind == model.KindAP && strings.HasPrefix(u.dev, ManualSource+"/") && v != nil {
+				out = append(out, s.behindManualAP(sw, u, v, manual)...)
+				continue
+			}
 			if d == nil || d.Kind != model.KindUnmanaged || v == nil || s.infraBehind(v) {
 				continue
 			}
@@ -175,6 +179,53 @@ func (s *state) behindUnmanaged(manual []cand) []cand {
 				})
 			}
 		}
+	}
+	return out
+}
+
+// A manual AP has no association feed. Keep the weaker FDB evidence and
+// never claim a radio, SSID or physical port for these clients.
+func (s *state) behindManualAP(sw, ap end, v *fdbView, manual []cand) []cand {
+	var out []cand
+	for id := range v.known {
+		if id != ap.dev && (s.fdbDevs[id] || s.devs[id].Kind == model.KindSwitch || s.devs[id].Kind == model.KindRouter || s.devs[id].Kind == model.KindUnmanaged) {
+			return nil
+		}
+	}
+	attached := map[string]bool{}
+	for _, l := range manual {
+		attached[l.a.dev] = true
+		attached[l.b.dev] = true
+	}
+	for _, id := range sortedKeys(v.known) {
+		d := s.devs[id]
+		if attached[id] || d.Kind != model.KindClient || (d.MgmtIP != "" && d.MgmtIP == s.devs[ap.dev].MgmtIP) {
+			continue
+		}
+		infra := false
+		for _, mac := range v.known[id] {
+			// Cisco APxxxx-xxxx-xxxx hostnames and virtual router/controller MACs.
+			hex := strings.ReplaceAll(strings.ToLower(mac), ":", "")
+			name := strings.NewReplacer("-", "", ".", "", "_", "").Replace(strings.ToLower(strings.Split(d.Name, ".")[0]))
+			if strings.HasPrefix(hex, "00005e0001") || strings.HasPrefix(hex, "00005e0002") || name == "ap"+hex || slices.Contains(s.devs[ap.dev].MACs, mac) {
+				infra = true
+			}
+		}
+		if infra {
+			continue
+		}
+		vids := v.vlans[id]
+		slices.Sort(vids)
+		label := "VLAN unknown"
+		if len(vids) > 0 {
+			parts := []string{}
+			for _, vid := range vids {
+				parts = append(parts, fmt.Sprint(vid))
+			}
+			label = "VLAN " + strings.Join(parts, ", ")
+		}
+		out = append(out, cand{a: end{ap.dev, ""}, b: end{id, ""}, src: model.LinkFDB, conf: model.ConfFDB, evidence: []string{
+			"Likely Wi-Fi · " + label, fmt.Sprintf("MAC table: %s %s learned %s. Wireless association unconfirmed.", s.name(sw.dev), sw.port, strings.Join(v.known[id], ", "))}})
 	}
 	return out
 }
@@ -442,6 +493,7 @@ func orQ(s string) string {
 // fdbView is what one switch port's MAC table says.
 type fdbView struct {
 	dev, port   string
+	vlans       map[string][]int
 	known       map[string][]string // device id → MACs that resolve to it
 	unknown     int                 // entries no source knows
 	unknownMACs []string            // the same, distinct MACs
@@ -481,7 +533,7 @@ func (s *state) buildFDBViews(res *Result) {
 			k := end{id, port}
 			v := views[k]
 			if v == nil {
-				v = &fdbView{dev: id, port: port, known: map[string][]string{}}
+				v = &fdbView{dev: id, port: port, vlans: map[string][]int{}, known: map[string][]string{}}
 				views[k] = v
 			}
 			o := s.owner(e.MAC)
@@ -495,6 +547,9 @@ func (s *state) buildFDBViews(res *Result) {
 				// The switch's own MAC (or one of its guests): not downstream.
 			default:
 				p := s.physical(o)
+				if e.VLAN > 0 && e.VLAN < 4095 && !slices.Contains(v.vlans[p], e.VLAN) {
+					v.vlans[p] = append(v.vlans[p], e.VLAN)
+				}
 				if !slices.Contains(v.known[p], e.MAC) {
 					v.known[p] = append(v.known[p], e.MAC)
 				}
