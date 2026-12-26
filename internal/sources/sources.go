@@ -132,6 +132,7 @@ var specs = []KindSpec{
 			{Name: "priv_protocol", Label: "Privacy (v3)", Type: "select",
 				Options: []string{"", "AES", "AES192", "AES256", "AES192C", "AES256C", "DES"}},
 			{Name: "priv_password", Label: "Privacy password (v3)", Type: "password", Secret: true},
+			{Name: "vlan_contexts", Label: "Cisco VLAN IDs (v3, optional)", Type: "text", Placeholder: "10,20,30"},
 		}},
 	{Kind: "openwrt", Label: "OpenWrt",
 		Help: "An OpenWrt router over ubus (LuCI's /ubus), as an rpcd login with a read-only ACL (setup guide §5a): interfaces, VLANs, WAN, ARP, DHCP leases, port forwards, WireGuard peers.",
