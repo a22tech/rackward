@@ -85,6 +85,9 @@ func Parse(name string, raw collector.Raw) (*collector.Snapshot, error) {
 	vlans(w, bridge, byIndex)
 
 	fdb, extra := macTable(w, bridge, byIndex)
+	if err := mergeVLANs(raw, bridge, byIndex, at, &fdb, &extra); err != nil {
+		return nil, err
+	}
 	if q.esxi { // a hypervisor; its vSwitches serve no BRIDGE-MIB anyway
 		dev.Kind = model.KindServer
 	} else if len(bridge) > 1 || len(fdb) > 0 {

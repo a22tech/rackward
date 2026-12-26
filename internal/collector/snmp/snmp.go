@@ -58,10 +58,11 @@ const (
 
 // Collector reads one SNMP agent.
 type Collector struct {
-	name string
-	host string
-	port uint16
-	cfg  config.SNMP
+	name  string
+	host  string
+	port  uint16
+	cfg   config.SNMP
+	vlans []int
 }
 
 // New builds a collector from its config entry.
@@ -73,7 +74,11 @@ func New(c config.SNMP, _ *slog.Logger) (*Collector, error) {
 	if _, err := params(c); err != nil {
 		return nil, err
 	}
-	return &Collector{name: c.Name, host: host, port: port, cfg: c}, nil
+	vlans, err := contextIDs(c.Version, c.VLANContexts)
+	if err != nil {
+		return nil, err
+	}
+	return &Collector{vlans: vlans, name: c.Name, host: host, port: port, cfg: c}, nil
 }
 
 // splitTarget accepts "host", "host:port" and "[v6]:port" (default port 161).
@@ -235,6 +240,17 @@ func (c *Collector) Fetch(ctx context.Context) (collector.Raw, error) {
 		return nil, ctx.Err()
 	}
 	raw := collector.Raw{WalkFile: w.Encode(), TargetFile: []byte(c.host + "\n")}
+	if len(c.vlans) > 0 {
+		problems = append(problems, fetchVLANs(ctx, raw, c.vlans, func(contextName string, root string, dst Walk) error {
+			g.ContextName = contextName
+			return g.BulkWalk(walkRoot(root), func(p gosnmp.SnmpPDU) error {
+				if v, ok := fromPDU(p); ok {
+					dst[p.Name] = v
+				}
+				return nil
+			})
+		})...)
+	}
 	if len(problems) > 0 {
 		raw["_missing.txt"] = []byte(strings.Join(problems, "\n") + "\n")
 	}
