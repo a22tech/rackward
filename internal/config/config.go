@@ -513,6 +513,7 @@ type Portainer struct {
 
 // SNMP is a device polled over SNMP v2c or v3.
 type SNMP struct {
+	VLANContexts string `yaml:"vlan_contexts,omitempty"`
 	Name         string `yaml:"name"`
 	Enabled      bool   `yaml:"enabled"`
 	Target       string `yaml:"target"`
