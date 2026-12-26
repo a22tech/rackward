@@ -126,11 +126,11 @@ type uciSection struct {
 	Network  strList `json:"network,omitempty"`
 	Masq     string  `json:"masq,omitempty"`
 	Src      string  `json:"src,omitempty"`
-	SrcDPort string  `json:"src_dport,omitempty"`
-	SrcDIP   string  `json:"src_dip,omitempty"`
+	SrcDPort strList `json:"src_dport,omitempty"`
+	SrcDIP   strList `json:"src_dip,omitempty"`
 	SrcIP    strList `json:"src_ip,omitempty"`
-	DestIP   string  `json:"dest_ip,omitempty"`
-	DestPort string  `json:"dest_port,omitempty"`
+	DestIP   strList `json:"dest_ip,omitempty"`
+	DestPort strList `json:"dest_port,omitempty"`
 	Target   string  `json:"target,omitempty"`
 	Enabled  string  `json:"enabled,omitempty"`
 	// dhcp: dhcp / host
