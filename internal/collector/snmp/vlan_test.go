@@ -66,6 +66,22 @@ func TestCiscoContextWalk(t *testing.T) {
 	}
 }
 
+func TestEmptyCiscoContext(t *testing.T) {
+	warnings := fetchVLANs(context.Background(), collector.Raw{}, []int{10, 20, 30}, func(name, root string, w Walk) error {
+		if root == dot1dBasePortIfIndex {
+			if name == "vlan-10" {
+				w[root+".3"] = Value{Type: 'i', Int: 103}
+			}
+			if name == "vlan-30" {
+				return errors.New("access denied")
+			}
+		}
+		return nil
+	})
+	if len(warnings) != 2 || warnings[1] != "vlan-30 bridge: access denied" {
+		t.Fatal(warnings)
+	}
+}
 func TestCiscoVLANReplay(t *testing.T) {
 	base := Walk{
 		sysDescr:                        {Type: 's', Bytes: []byte("Cisco IOS Software")},

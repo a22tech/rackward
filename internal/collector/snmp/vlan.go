@@ -68,7 +68,13 @@ func fetchVLANs(ctx context.Context, raw collector.Raw, ids []int, walk func(str
 				continue
 			}
 			if root == dot1dTpFdbPort && len(part) == 0 {
-				warnings = append(warnings, name+": empty or inaccessible MAC table")
+				// An empty walk can also mean a denied context. Require a readable bridge map.
+				probe := Walk{}
+				if err := walk(name, dot1dBasePortIfIndex, probe); err != nil {
+					warnings = append(warnings, fmt.Sprintf("%s bridge: %v", name, err))
+				} else if len(bridgePorts(probe)) == 0 {
+					warnings = append(warnings, name+": empty MAC table, context access unconfirmed")
+				}
 				break
 			}
 			maps.Copy(w, part)
