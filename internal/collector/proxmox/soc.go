@@ -9,6 +9,7 @@ import (
 
 // Sample only the public numeric fields from the existing inventory call.
 type SOCGuest struct {
+	Uptime                            int64
 	VMID                              int
 	Name, Node, Type, Status, Cluster string
 	CPU                               *float64
