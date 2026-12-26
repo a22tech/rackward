@@ -1,6 +1,6 @@
 # Rackward 1.20.0 lab build
 
-Based on Bestbow35/rackward v1.20.0 (d419940). Unofficial changes made 2026-12-26. Upstream license and notices apply. This branch adds opt-in SNMPv3 VLAN reads and accepts OpenWrt UCI src_ip strings and lists. No database migration or switch change is included.
+Based on Bestbow35/rackward v1.20.0 (d419940). Unofficial changes made 2026-12-26. Upstream license and notices apply. This branch adds opt-in SNMPv3 VLAN reads and accepts OpenWrt UCI strings and lists for src_ip, dest_ip, src_dip, src_dport and dest_port. No database migration or switch change is included.
 
 ## Build on a separate machine
 
@@ -13,7 +13,7 @@ docker build -f Dockerfile.lab --output type=local,dest=./lab-out .
 The build runs five package test suites before exporting a Linux amd64 executable and SHA256SUMS. For a native Linux amd64 build with Go 1.27.5, Node 22, npm and make, run
 
 ```sh
-make build VERSION=v1.20.0-lab.1
+make build VERSION=v1.20.0-lab.2
 go test ./internal/collector/snmp ./internal/collector/router ./internal/config ./internal/sources ./internal/scrub
 ```
 

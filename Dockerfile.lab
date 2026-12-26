@@ -11,7 +11,7 @@ COPY . .
 COPY --from=web /src/web/dist ./web/dist
 ENV CGO_ENABLED=0
 RUN go test ./internal/collector/snmp ./internal/collector/router ./internal/config ./internal/sources ./internal/scrub
-RUN GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v1.20.0-lab.1 -X main.commit=d419940+lab" -o /out/rackward ./cmd/rackward
+RUN GOOS=linux GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags "-s -w -X main.version=v1.20.0-lab.2 -X main.commit=d419940+lab.2" -o /out/rackward ./cmd/rackward
 RUN cd /out && sha256sum rackward > SHA256SUMS
 
 FROM scratch AS export
