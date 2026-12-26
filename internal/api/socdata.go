@@ -1,0 +1,172 @@
+package api
+
+import (
+	"crypto/aes"
+	"crypto/cipher"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"time"
+)
+
+type socSample struct {
+	At                                         int64
+	Running                                    *bool
+	Drops, Packets, LogBytes, Alerts, Findings *int64
+	Levels                                     map[string]int64
+	Error                                      string
+}
+type socEntry struct {
+	At   int64
+	Text string
+}
+type socPush struct {
+	Target, Text string
+	Attempts     int
+	Due          int64
+}
+type socPoint struct {
+	At    int64
+	Value float64
+}
+type socMemory struct {
+	Series   map[string][]socPoint
+	Feed     []socEntry
+	States   map[string]string
+	Pending  []socPush
+	Channels []string
+	Last     int64
+}
+
+func (m *socMemory) init() {
+	if m.Series == nil {
+		m.Series = map[string][]socPoint{}
+	}
+	if m.States == nil {
+		m.States = map[string]string{}
+	}
+}
+func (m *socMemory) log(now int64, msg string) {
+	m.Feed = append([]socEntry{{now, msg}}, m.Feed...)
+	if len(m.Feed) > 100 {
+		m.Feed = m.Feed[:100]
+	}
+}
+func (m *socMemory) state(now int64, k, value, label string, notify bool) {
+	old, known := m.States[k]
+	if known && old == value {
+		return
+	}
+	m.States[k] = value
+	if !known && (value == "OK" || !notify) {
+		return
+	}
+	msg := label + " · " + value
+	if value == "OK" {
+		msg = label + " · återställd"
+	}
+	m.log(now, msg)
+	if !notify {
+		return
+	}
+	for _, target := range m.Channels {
+		if len(m.Pending) < 240 {
+			m.Pending = append(m.Pending, socPush{target, msg, 0, now})
+		}
+	}
+}
+func (m *socMemory) sample(k string, t int64, v float64) {
+	p := m.Series[k]
+	if n := len(p); n > 0 && t-p[n-1].At < 240 {
+		return
+	}
+	p = append(p, socPoint{t, v})
+	for len(p) > 0 && (len(p) > 2100 || p[0].At < t-7*86400) {
+		p = p[1:]
+	}
+	m.Series[k] = p
+}
+func socDiskLevel(v float64) string {
+	if v >= 90 {
+		return "kritisk ≥90 %"
+	}
+	if v >= 80 {
+		return "varning ≥80 %"
+	}
+	return "OK"
+}
+
+// Least-squares slope on at most seven days. Suppress projections across
+// gaps and when the data is too short, flat or shrinking.
+func socDays(p []socPoint) float64 {
+	n := len(p)
+	if n < 12 || p[n-1].At-p[0].At < 86400 {
+		return -1
+	}
+	var sx, sy, sxx, sxy float64
+	for i, v := range p {
+		if i > 0 && v.At-p[i-1].At > 7200 {
+			return -1
+		}
+		x := float64(v.At-p[0].At) / 86400
+		sx += x
+		sy += v.Value
+		sxx += x * x
+		sxy += x * v.Value
+	}
+	slope := (float64(n)*sxy - sx*sy) / (float64(n)*sxx - sx*sx)
+	if slope <= 0.01 || p[n-1].Value <= p[0].Value {
+		return -1
+	}
+	return math.Max(0, (100-p[n-1].Value)/slope)
+}
+
+func socDecode(key, packet []byte, name string, now int64) (socSample, error) {
+	var s socSample
+	if len(key) != 32 {
+		return s, errors.New("key")
+	}
+	b, e := aes.NewCipher(key)
+	if e != nil {
+		return s, e
+	}
+	a, e := cipher.NewGCMWithRandomNonce(b)
+	if e != nil {
+		return s, e
+	}
+	if len(packet) < a.Overhead() {
+		return s, errors.New("short")
+	}
+	raw, e := a.Open(nil, nil, packet, []byte(name))
+	if e != nil {
+		return s, e
+	}
+	if json.Unmarshal(raw, &s) != nil || s.At < now-120 || s.At > now+30 {
+		return s, errors.New("sample")
+	}
+	return s, nil
+}
+func socSave(path string, v any) error {
+	data, e := json.Marshal(v)
+	if e != nil {
+		return e
+	}
+	tmp, e := os.CreateTemp("/var/lib/rackward", "soc-")
+	if e != nil {
+		return e
+	}
+	defer os.Remove(tmp.Name())
+	_, e = tmp.Write(data)
+	err := tmp.Close()
+	if e != nil {
+		return e
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
+}
+func socNum(n any) string { return fmt.Sprint(n) }
+func socNow() int64       { return time.Now().Unix() }

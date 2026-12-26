@@ -36,5 +36,6 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 			answer[key] = json.RawMessage(buf)
 		}
 	}
+	socDetails(r.Context(), s.data, answer)
 	writeJSON(w, 200, answer)
 }

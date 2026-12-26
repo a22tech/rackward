@@ -332,6 +332,7 @@ func build(d Deps) (http.Handler, []string) {
 	api("GET /api/devices.csv", s.deviceExport("csv")) // inventory export (M30)
 	api("GET /api/devices.md", s.deviceExport("md"))
 	api("GET /api/health", s.health)
+	handle("POST /lab-sample/{sensor}", s.socSensor)
 	api("GET /api/soc", s.soc)
 	api("POST /api/soc/update", s.soc)
 	api("GET /api/devices/{id}", s.device)
