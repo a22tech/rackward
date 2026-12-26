@@ -220,6 +220,7 @@ collectors:
       target: "10.0.0.3"      # host or host:port (default 161)
       version: v3             # v1 | v2c | v3   (SwitchOS: v1 / v2c)
       # community: ${RACKWARD_SNMP_COMMUNITY}         # v1 / v2c
+      # vlan_contexts: "10,20,30"  # optional Cisco SNMPv3 vlan-N contexts
       username: rackward
       auth_protocol: SHA256
       auth_password: ${RACKWARD_SNMP_AUTH}            # v3 passwords: at least 8 characters

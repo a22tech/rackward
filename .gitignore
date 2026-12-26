@@ -51,3 +51,5 @@ graphify-out/
 /log/
 rackward-logs-*.csv
 rackward-logs-*.json
+
+/lab-out/

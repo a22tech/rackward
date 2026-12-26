@@ -1,0 +1,11 @@
+.git
+.env
+**/*.env
+**/secret.key
+**/*.db*
+node_modules
+web/node_modules
+web/dist
+lab-out
+rackward
+dist
