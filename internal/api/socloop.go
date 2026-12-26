@@ -66,6 +66,7 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 func socDetails(ctx context.Context, d Data, out map[string]any) {
 	var m socMemory
 	socRead(socPath, &m)
+	m.init()
 	forecast := map[string]float64{}
 	for k, p := range m.Series {
 		if strings.HasPrefix(k, "disk/") && len(p) > 0 && socNow()-p[len(p)-1].At < 2100 {
@@ -77,6 +78,7 @@ func socDetails(ctx context.Context, d Data, out map[string]any) {
 	for _, key := range []string{"ids", "index"} {
 		var sample socSample
 		if socRead(socSensorFile(key), &sample) {
+			sample.Error = socEnglish.Replace(sample.Error)
 			out[key] = sample
 		}
 	}
@@ -186,7 +188,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 			if ids.Running != nil {
 				status := "OK"
 				if !*ids.Running {
-					status = "stoppad"
+					status = "stopped"
 				}
 				m.state(now, "ids", status, "Suricata", true)
 			}
@@ -223,7 +225,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				if p.Attempts < 4 {
 					m.Pending = append(m.Pending, p)
 				} else {
-					m.log(now, "Leverans misslyckades · "+p.Target)
+					m.log(now, "Delivery failed · "+p.Target)
 				}
 			}
 		}

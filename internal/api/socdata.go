@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -40,7 +41,30 @@ type socMemory struct {
 	Last     int64
 }
 
+// Normalize lab.4 messages from existing sensors and persisted queues.
+var socEnglish = strings.NewReplacer(
+	"Kör sudo rackward-metrics setup på Wazuh", "Run sudo rackward-metrics setup on Wazuh",
+	"Ingen aktuell kernel_drops i stats.log", "No recent kernel_drops sample in stats.log",
+	"Fynd: ", "Findings: ", "Larm: ", "Alerts: ",
+	"Leverans misslyckades · ", "Delivery failed · ",
+	" · återställd", " · recovered", " · stoppad", " · stopped",
+	"kritisk ≥90 %", "critical ≥90%", "varning ≥80 %", "warning ≥80%",
+)
+
 func (m *socMemory) init() {
+	for i := range m.Feed {
+		m.Feed[i].Text = socEnglish.Replace(m.Feed[i].Text)
+	}
+	for i := range m.Pending {
+		m.Pending[i].Text = socEnglish.Replace(m.Pending[i].Text)
+	}
+	for k, v := range m.States {
+		if v == "stoppad" {
+			v = "stopped"
+		}
+		m.States[k] = socEnglish.Replace(v)
+	}
+
 	if m.Series == nil {
 		m.Series = map[string][]socPoint{}
 	}
@@ -65,7 +89,7 @@ func (m *socMemory) state(now int64, k, value, label string, notify bool) {
 	}
 	msg := label + " · " + value
 	if value == "OK" {
-		msg = label + " · återställd"
+		msg = label + " · recovered"
 	}
 	m.log(now, msg)
 	if !notify {
@@ -90,10 +114,10 @@ func (m *socMemory) sample(k string, t int64, v float64) {
 }
 func socDiskLevel(v float64) string {
 	if v >= 90 {
-		return "kritisk ≥90 %"
+		return "critical ≥90%"
 	}
 	if v >= 80 {
-		return "varning ≥80 %"
+		return "warning ≥80%"
 	}
 	return "OK"
 }
