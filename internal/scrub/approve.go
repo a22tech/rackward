@@ -72,14 +72,14 @@ func Facts(kind string, out collector.Raw) []string {
 		file := normalize(name)
 		f.add("file " + file)
 		body := out[name]
-		if kind != snmp.Kind || name != snmp.WalkFile { // a walk's OIDs look like addresses: checked by walk
+		if kind != snmp.Kind || !snmp.IsWalkFile(name) { // a walk's OIDs look like addresses: checked by walk
 			f.addresses(name, string(body))
 		}
 		if kind != swos.Kind && kind != snmp.Kind { // their long hex runs are encoded text and bit fields
 			f.ids(name, string(body))
 		}
 		switch {
-		case kind == snmp.Kind && name == snmp.WalkFile:
+		case kind == snmp.Kind && snmp.IsWalkFile(name):
 			f.walk(file, body)
 		case kind == swos.Kind:
 			f.swos(file, name, body)
