@@ -20,7 +20,7 @@ const (
 
 // startPages can be the page Rackward opens on: the ones that show the lab.
 var startPages = []string{"home", "map", "racks", "floors", "domains", "ipam", "exposure", "models",
-	"services", "health", "backups", "power", "updates", "configs", "alerts", "logs", "media",
+	"services", "soc", "health", "backups", "power", "updates", "configs", "alerts", "logs", "media",
 	"notes", "recovery", "assets"}
 
 // navPages can be pinned to the sidebar: the start pages, plus the tools and
