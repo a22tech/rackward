@@ -39,7 +39,7 @@ def ids():
     except (OSError,subprocess.CalledProcessError):
         pass
     if 'Drops' not in out:
-        out['Error']='Ingen aktuell kernel_drops i stats.log'
+        out['Error']='No recent kernel_drops sample in stats.log'
     return out
 
 def alerts(read,now):
@@ -62,7 +62,7 @@ def alerts(read,now):
 def index():
     import http.client
     if not (CONF/'index.json').exists():
-        return {'Error':'Kör sudo rackward-metrics setup på Wazuh'}
+        return {'Error':'Run sudo rackward-metrics setup on Wazuh'}
     cfg=json.loads((CONF/'index.json').read_text())
     context=ssl.create_default_context(cafile=cfg['ca'])
     auth='Basic '+base64.b64encode((cfg['user']+':'+cfg['password']).encode()).decode()
@@ -85,12 +85,12 @@ def index():
             raise ValueError('index unavailable')
         out['Findings']=page['count']
     except Exception as e:
-        errors.append('Fynd: '+type(e).__name__)
+        errors.append('Findings: '+type(e).__name__)
     try:
         levels=alerts(read,int(time.time()))
         out.update(Alerts=sum(levels.values()),Levels=dict(levels))
     except Exception as e:
-        errors.append('Larm: '+type(e).__name__)
+        errors.append('Alerts: '+type(e).__name__)
     if errors:
         out['Error']=' · '.join(errors)
     return out
@@ -162,7 +162,8 @@ def pve(ct,url,ids_vm,index_vm):
         raise SystemExit('Invalid Rackward address')
     if not all(i.isdigit() for i in [ct,ids_vm,index_vm]) or len(set([ct,ids_vm,index_vm]))!=3:
         raise SystemExit('Use three different numeric IDs')
-    if b'lab.4' not in run('pct','exec',ct,'--','/usr/local/bin/rackward','version'):
+    version=run('pct','exec',ct,'--','/usr/local/bin/rackward','version')
+    if not any(tag in version for tag in (b'lab.4',b'lab.5')):
         raise SystemExit('Upgrade to lab.4 first')
     def guest(vm,cmd,data=None):
         args=['qm','guest','exec',vm,'--timeout','60']
