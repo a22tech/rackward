@@ -59,7 +59,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  <div className="soc-grid">{guests.map(g=>{
  const live=g.Status==="running"&&age(g.At)<15;
  const fs=disks.filter(h=>Number(h.detail?.vmid)===g.VMID && h.detail?.node===g.Node && !guests.some(x=>x.Cluster!==g.Cluster&&x.Node===g.Node&&x.VMID===g.VMID));
- const diskRow=(d:HealthDTO)=><Meter key={d.name} label={d.name+" / "+age(d.read_at)+" min"} value={age(d.read_at)<35?d.used_pct:undefined}/>;
+ const diskRow=(d:HealthDTO)=><Meter key={d.name} label={d.name+" · "+age(d.read_at)+" min ago"} value={age(d.read_at)<35?d.used_pct:undefined}/>;
  const other=fs.filter(d=>d.name!=="/"&&d.used_pct!=null);
  return <section className="card" key={g.Cluster+":"+g.VMID}>
  <div className="soc-label"><b>{g.Name||g.VMID}</b><span>{age(g.At)>=15?"Stale":g.Status}</span></div>
@@ -67,7 +67,7 @@ export function SOCPage({onLoggedOut}:{onLoggedOut:()=>void}){
  {live && <><Meter label="CPU" value={g.CPU==null?undefined:g.CPU*100}/>
  <Meter label={g.MaxMem?"RAM · "+(g.MaxMem/1073741824).toFixed(1)+" GiB total":"RAM"} value={g.MaxMem && g.Mem!=null?100*g.Mem/g.MaxMem:undefined}/>
  {fs.filter(d=>d.name==="/").map(diskRow)}
- {other.length>0&&<details><summary>Fler filsystem ({other.length})</summary>{other.map(diskRow)}</details>}
+ {other.length>0&&<details><summary>Other file systems ({other.length})</summary>{other.map(diskRow)}</details>}
  <History s={snap} id={g.Cluster+"/"+g.VMID} fs={fs}/>
  {(!fs.length||fs.some(d=>d.used_pct==null||age(d.read_at)>=35))&&<p><a href="#/health/space">Disk unknown · check guest agent and health</a></p>}</>}
  </section>})}</div>

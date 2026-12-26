@@ -10,6 +10,7 @@ export interface Fold {
   on: string; // the device they are plugged into
   ids: string[]; // the clients in it, by port
   at: string; // the one whose saved place is the card's
+  vlan?: string; // inferred AP group
   more: boolean; // some of the device's clients are on the map themselves
 }
 
@@ -18,10 +19,14 @@ export interface Fold {
 export function foldClients(t: Topology, keep: ReadonlySet<string>): Fold[] {
   const byId = new Map(t.nodes.map((n) => [n.id, n]));
   const onAir = new Set(t.wireless.map((w) => w.device_id));
+  const inferred = new Map<string,string>();
   const far = new Map<string, Map<string, string>>(); // client → device → its port there
   for (const l of t.links)
     for (const [me, it] of [[l.a, l.b], [l.b, l.a]] as const) {
       if (byId.get(me.device_id)?.kind !== "client") continue;
+      const tag = l.source === "fdb" && byId.get(it.device_id)?.kind === "ap"
+        ? l.evidence?.find(e => e.startsWith("Likely Wi-Fi · VLAN ")) : undefined;
+      if (tag) inferred.set(me.device_id, tag.slice("Likely Wi-Fi · ".length));
       const m = far.get(me.device_id) ?? new Map<string, string>();
       if (!m.has(it.device_id)) m.set(it.device_id, it.label || it.interface);
       far.set(me.device_id, m);
@@ -35,7 +40,17 @@ export function foldClients(t: Topology, keep: ReadonlySet<string>): Fold[] {
   }
   const out: Fold[] = [];
   for (const [dev, all] of on) {
-    const rest = all.filter((x) => !keep.has(x.n.id));
+    const groups = new Map<string, TopoNode[]>();
+    for (const {n} of all) {
+      const vlan = inferred.get(n.id);
+      if (vlan && !keep.has(n.id)) groups.set(vlan, [...(groups.get(vlan) ?? []), n]);
+    }
+    for (const vlan of [...groups.keys()].sort((a,b) => a.localeCompare(b,"en",{numeric:true}))) {
+      const members = groups.get(vlan)!.sort((a,b) => a.name.localeCompare(b.name,"en",{numeric:true}));
+      out.push({id:"fold:"+dev+":"+vlan.replaceAll(" ",""), on:dev, vlan, ids:members.map(n=>n.id),
+        at:(members.find(n=>n.position) ?? members[0]!).id, more:false});
+    }
+    const rest = all.filter((x) => !keep.has(x.n.id) && !inferred.has(x.n.id));
     if (all.length <= FOLD_OVER || rest.length < 2) continue;
     rest.sort((a, b) => a.port.localeCompare(b.port, undefined, { numeric: true }) || a.n.name.localeCompare(b.n.name, undefined, { numeric: true }));
     out.push({ id: `fold:${dev}`, on: dev, ids: rest.map((x) => x.n.id), at: (rest.find((x) => x.n.position) ?? rest[0]!).n.id, more: rest.length < all.length });
@@ -48,7 +63,7 @@ export function folded(t: Topology, folds: Fold[]): { nodes: TopoNode[]; joins: 
   const inside = new Set(folds.flatMap((f) => f.ids));
   const byId = new Map(t.nodes.map((n) => [n.id, n]));
   const cards = folds.map((f): TopoNode => ({
-    id: f.id, name: `${f.ids.length} ${f.more ? "more " : ""}clients`, kind: "client" as DeviceKind, status: "up", present: true,
+    id: f.id, name: f.vlan ? `${f.vlan} · ${f.ids.length} likely Wi-Fi` : `${f.ids.length} ${f.more ? "more " : ""}clients`, kind: "client" as DeviceKind, status: "up", present: true,
     source: "", sources: [], ports: 0, position: byId.get(f.at)?.position ?? null,
     no_data: f.ids.map((id) => byId.get(id)?.no_data).find(Boolean), // amber when one of them is
   }));

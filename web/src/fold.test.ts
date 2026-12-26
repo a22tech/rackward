@@ -13,6 +13,14 @@ const lab = (n: number, more: TopoNode[] = [], links: TopoLink[] = [], x: (i: nu
 };
 
 describe("foldClients", () => {
+  it("groups inferred AP clients by VLAN, including single clients", () => {
+    const t = lab(0, [node("ap","ap"),node("a"),node("b"),node("c")],
+      ["a","b","c"].map(id=>link("ap","",id,{evidence:["Likely Wi-Fi · VLAN "+(id==="b"?20:10)]})));
+    const fs = foldClients(t,new Set());
+    expect(fs.map(f=>[f.vlan,f.ids])).toEqual([["VLAN 10",["a","c"]],["VLAN 20",["b"]]]);
+    expect(folded(t,fs).nodes.map(n=>n.name)).toContain("VLAN 20 · 1 likely Wi-Fi");
+    expect(foldClients(t,new Set(["b"]))).toHaveLength(1);
+  });
   it("folds more than eight clients of one device, by port", () => {
     expect(foldClients(lab(8), new Set())).toEqual([]);
     const [f, ...rest] = foldClients(lab(10), new Set());

@@ -218,7 +218,8 @@ export function CableCard({ data, at, color, from, to, ipam, onOpen, onRemoved, 
 }
 
 /** What is in a card of folded clients, in the side panel's place: each one's port, and its own panel on a click. */
-export function FoldPanel({ on, rows, onOpen, onAll, onClose }: {
+export function FoldPanel({ on, vlan, rows, onOpen, onAll, onClose }: {
+  vlan?: string;
   on: string; // the device they are plugged into
   rows: { n: TopoNode; port: string }[];
   onOpen: (id: string) => void;
@@ -240,15 +241,16 @@ export function FoldPanel({ on, rows, onOpen, onAll, onClose }: {
           <KindIcon kind="client" />
         </span>
         <div className="sp-title">
-          <h2>{rows.length} clients</h2>
-          <div className="sp-sub">plugged into {on}</div>
+          <h2>{vlan ? vlan + " · " : ""}{rows.length} {rows.length === 1 ? "client" : "clients"}</h2>
+          <div className="sp-sub">{vlan ? "Likely Wi-Fi via " : "Plugged into "}{on}</div>
         </div>
       </header>
+      {vlan && <p>Inferred from the switch MAC table. The access point has not confirmed these connections.</p>}
       <ul className="fold-list">
         {rows.map(({ n, port }) => (
           <li key={n.id}>
             <button onClick={() => onOpen(n.id)}>
-              <span className="mono">{port || "—"}</span>
+              <span className="mono">{vlan ? "Wi-Fi?" : port || "—"}</span>
               <span className="name">{n.name || n.mgmt_ip}</span>
               <span className={`dot dot-${statusOf(n)}`} />
             </button>

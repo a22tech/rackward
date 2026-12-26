@@ -1986,7 +1986,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
     if (!f || !topo) return null;
     const by = new Map(topo.nodes.map((x) => [x.id, x]));
     const port = new Map(topo.links.flatMap((l) => (l.a.device_id === f.on ? [[l.b.device_id, l.a.label] as const] : l.b.device_id === f.on ? [[l.a.device_id, l.b.label] as const] : [])));
-    return { on: by.get(f.on)?.name ?? "", rows: f.ids.flatMap((id) => (by.has(id) ? [{ n: by.get(id)!, port: port.get(id) ?? "" }] : [])) };
+    return { vlan: f.vlan, on: by.get(f.on)?.name ?? "", rows: f.ids.flatMap((id) => (by.has(id) ? [{ n: by.get(id)!, port: port.get(id) ?? "" }] : [])) };
   }, [openFold, folds, topo]);
   const toggleLegend = () => {
     const v = !legendOpen;
@@ -2123,7 +2123,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
                 switches={[
                   { label: "Clients", about: `Cabled end devices (${clientCount})`, on: showClients, toggle: toggleClients },
                   ...(showWiFi || topo?.wifi_more ? [{ label: "All Wi-Fi devices", about: `${topo?.wifi_more ?? 0} on the access points`, on: showWiFi, toggle: toggleWiFi }] : []),
-                  { label: "Fold clients", about: "More than 8 on one switch become one card", on: folding, toggle: toggleFold },
+                  { label: "Fold clients", about: "Group likely Wi-Fi clients by VLAN and fold large switch groups", on: folding, toggle: toggleFold },
                   { label: "Real fronts", about: "On routers and switches, with the ports in use", on: showFronts, toggle: () => (setShowFronts(!showFronts), setPref("rackward.fronts", showFronts ? "off" : "on"), reload()) },
                   { label: "Lists on cards", about: "What's running, pools and drives", on: showDetails, toggle: toggleDetails },
                   { label: "Port names", about: "At both ends of a cable, zoomed in", on: showPorts, toggle: togglePorts },
