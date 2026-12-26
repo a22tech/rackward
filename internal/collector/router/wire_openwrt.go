@@ -128,7 +128,7 @@ type uciSection struct {
 	Src      string  `json:"src,omitempty"`
 	SrcDPort string  `json:"src_dport,omitempty"`
 	SrcDIP   string  `json:"src_dip,omitempty"`
-	SrcIP    string  `json:"src_ip,omitempty"`
+	SrcIP    strList `json:"src_ip,omitempty"`
 	DestIP   string  `json:"dest_ip,omitempty"`
 	DestPort string  `json:"dest_port,omitempty"`
 	Target   string  `json:"target,omitempty"`

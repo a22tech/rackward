@@ -555,7 +555,7 @@ func ParseOpenWrt(name string, raw collector.Raw) (*collector.Snapshot, error) {
 			p = strings.Join(l, " ")
 		}
 		in.Forwards = append(in.Forwards, model.Forward{Name: s.Name, Interface: s.Src, Protocol: proto(p),
-			ExtPort: portOnly(s.SrcDPort), ExtIP: s.SrcDIP, FromNet: s.SrcIP, IntIP: s.DestIP,
+			ExtPort: portOnly(s.SrcDPort), ExtIP: s.SrcDIP, FromNet: strings.Join(s.SrcIP, " "), IntIP: s.DestIP,
 			IntPort: portOnly(s.DestPort), Enabled: s.Enabled != "0"})
 	}
 
