@@ -1536,6 +1536,15 @@ snmpwalk -v3 -l authPriv -u rackward -a SHA-256 -A "$RACKWARD_SNMP_AUTH" -x AES 
 rackward probe sw-edge-01
 ```
 
+### Lab fork · Cisco VLAN contexts and manual access points
+
+1. Configure SNMPv3 on the switch. Give the read-only group access to the default context and each required `vlan-<ID>` context. Keep the existing source address restrictions.
+2. In **Sources**, edit the switch and set **Cisco VLAN IDs (v3, optional)** to a comma-separated list such as `10,20,30`. The YAML equivalent is `vlan_contexts: "10,20,30"` on the SNMP device. The limit is 64 distinct IDs from 1 through 4094. Leave it blank for the default table alone.
+3. Choose **Test**, then **Save**. Compare the results with `show mac address-table dynamic vlan 10` on Cisco IOS. An empty or inaccessible table can mean there are no learned clients. If dynamic entries exist, check the SNMP group, context and read view.
+4. On **Map**, edit the existing manual device to **Access point** and keep its cable on the correct switch port. If no card exists, add it by hand and connect it once. Enable **Fold clients**. After a scan, click a VLAN group to inspect the clients.
+
+**Likely Wi-Fi** means the switch learned a known client's MAC behind that port. Rackward also needs a source that identifies the client, such as router DHCP or ARP data. A missing VLAN appears as **VLAN unknown**. Centrally tunneled wireless traffic may never reach the AP port with the client's MAC. No direct Cisco controller connection is used.
+
 ### Notes
 - Port names come from ifName (or ifDescr). On **MikroTik SwitchOS** those are the labels typed
   in its web UI, so Rackward names the ports `Port1`…`PortN` like the SwitchOS collector, and shows
