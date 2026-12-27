@@ -1,4 +1,7 @@
 # collector/proxmox
+
+**Lab extension.** [soc.go](soc.go) caches guest resource samples from inventory and excludes templates. Guest file system measurements come from the health collector. See [SOC setup](../../../deploy/SOC.md) for guest agent requirements.
+
 See ../README.md for the contract and docs/setup-guide.md §2 for setting up access
 (PVEAuditor token, read-only). GET only. M1: inventory. M5: guest IPs + port hints. M7 adds disks, SMART,
 storage and backups.
