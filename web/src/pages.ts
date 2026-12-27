@@ -36,7 +36,7 @@ export const pages: PageInfo[] = [
   page("exposure", "Exposure", "shield", "Network", "What the internet can reach."),
   page("models", "Models", "models", "Network", "Which hardware model each faceplate is drawn from."),
   page("services", "Services", "services", "Monitoring", "Uptime checks for every service found."),
-  page("soc", "SOC", "shield", "Monitoring", "Guest resources, Wazuh agents and lab updates."),
+  page("soc", "Operations", "shield", "Monitoring", "Network traffic, security, guest resources and wallboard."),
   page("health", "Health", "health", "Monitoring", "Disks, pools, storage and certificates."),
   page("backups", "Backups", "backup", "Monitoring", "What's protected, what isn't, and what failed."),
   page("power", "Power", "power", "Monitoring", "UPSes, power draw and what a power cut takes down."),

@@ -375,6 +375,7 @@ export function DevicePage({ id, port, onLoggedOut }: { id: string; port?: strin
           <a className="button" href={href({ page: "map", device: id })}>
             Show on the map
           </a>
+          <a className="button" href={"#/soc?device="+encodeURIComponent(id)}>Device intelligence</a>
           {phys.length > 0 && <PortMapMenu device={id} />}
         </PageHeader>
 

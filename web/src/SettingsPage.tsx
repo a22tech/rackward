@@ -11,6 +11,7 @@ import { useTheme, type Theme } from "./theme";
 import { uiSizes, useUISize } from "./uiSize";
 import { useUI } from "./uiSettings";
 import { useAbout, versionLabel } from "./AboutPage";
+import { LabUpdate } from "./LabUpdate";
 import { ApiTokens } from "./ApiTokens";
 
 const themes: { theme: Theme; label: string; icon: "auto" | "sun" | "moon" }[] = [
@@ -31,6 +32,7 @@ export function SettingsPage({ session, onLoggedOut }: { session: Session; onLog
       <PageBar />
       <main className="page-body st">
         <PageHeader title="Settings" sub="Every page, what the sidebar shows, where Rackward opens, and exports." />
+        {session.mode==="password"&&<LabUpdate/>}
         {ui.error && (
           <p className="error" role="alert">
             {ui.error}

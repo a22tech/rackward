@@ -20,7 +20,7 @@ import type { DeviceNodeData } from "./DeviceNodeView";
 export function look(data: LinkEdgeData) {
   const mbps = data.speedMbps;
   return {
-    color: data.down || data.tone === "bad" ? "var(--down)" : data.tone === "warn" || data.partial ? "var(--warn)" : mbps ? speedColor(mbps) : UNKNOWN_SPEED,
+    color: data.down || data.tone === "bad" ? "var(--down)" : data.tone === "warn" || data.partial ? "var(--warn)" : typeof data.heat==="string" ? data.heat : mbps ? speedColor(mbps) : UNKNOWN_SPEED,
     base: mbps >= 25000 ? 5 : mbps >= 10000 ? 4 : mbps >= 2500 ? 3 : mbps >= 1000 ? 2.2 : 1.6,
   };
 }

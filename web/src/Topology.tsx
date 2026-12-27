@@ -60,6 +60,7 @@ import {
 import { GRID, snap, type Box, type Guide } from "./snap";
 import { findsHardware, impactView, onMap, pathToRouter, problemsOf, portTag, problemView, uplinks, vlanView, type Mark, type Problem, type View, type VLANView } from "./mapLens";
 import { back, history, remember, type Snapshot } from "./mapUndo";
+import { heatFor, useHeat } from "./Operations";
 import { CableCard, FoldPanel, LensBar, ViewMenu, vlanName } from "./MapTools";
 import { summary } from "./ImpactCard";
 import { DeviceIcon } from "./DevicePicture";
@@ -1018,7 +1019,10 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
   const stepProblem = (by: number) => goProblem(problems[(problemAt + by + problems.length) % problems.length]);
   const clientCount = topo?.nodes.filter((n) => compactKinds.has(n.kind) && !n.wifi_only).length ?? 0;
 
+  const [traffic,setTraffic]=useState(false);
+  const trafficData=useHeat(traffic);
   const edges = useMemo(() => {
+    const loads=heatFor(topo??undefined,traffic?trafficData:[]);
     const inside = new Set(folds.flatMap((f) => f.ids));
     const es: JoinEdge[] = buildEdges((topo?.links ?? []).filter((l) => !inside.has(l.a.device_id) && !inside.has(l.b.device_id)));
     es.push(...folds.map((f) => foldEdge(f, topo?.links ?? [])));
@@ -1044,6 +1048,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
     for (const e of es) {
       if (e.type === "mgmt") continue;
       e.ariaLabel = `${e.type === "wifi" ? "Wi-Fi" : "Cable"} between ${names.get(e.source)} and ${names.get(e.target)}`;
+      if (traffic && e.type==="link" && e.data && !e.data.fold) e.data.heat=loads.get(e.data.links[0]!.id)??"#8390a3";
       if (e.type !== "link" || !tags || e.data!.fold) continue;
       const l = e.data!.links[0]!;
       const t = tags.get(l.id);
@@ -1051,7 +1056,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
       if (t) (e.data!.aLabel = say(e.data!.aLabel, l.a.device_id === e.source ? t.a : t.b)), (e.data!.bLabel = say(e.data!.bLabel, l.a.device_id === e.source ? t.b : t.a));
     }
     return es;
-  }, [topo, view, folds]);
+  }, [topo, view, folds, traffic, trafficData]);
   // Where each cable is drawn depends on its neighbours, so route them together.
   const lastRoutes = useRef<{ key: unknown[]; boxes: Map<string, Box>; fronts: Map<string, Front | undefined>; routes: Map<string, Route>; took: number } | null>(null);
   const routes = useMemo(() => {
@@ -2121,6 +2126,7 @@ export function Topology({ device, onLoggedOut }: { device?: string; onLoggedOut
                 vlan={lens?.kind === "vlan" ? lens.id : 0}
                 onVLAN={(id) => (setSelected(null), setLens(id ? { kind: "vlan", id } : null))}
                 switches={[
+                  {label:"Traffic heatmap",about:"Load · teal <50%, amber ≥50%, red ≥80%, grey unknown",on:traffic,toggle:()=>setTraffic(x=>!x)},
                   { label: "Clients", about: `Cabled end devices (${clientCount})`, on: showClients, toggle: toggleClients },
                   ...(showWiFi || topo?.wifi_more ? [{ label: "All Wi-Fi devices", about: `${topo?.wifi_more ?? 0} on the access points`, on: showWiFi, toggle: toggleWiFi }] : []),
                   { label: "Fold clients", about: "Group likely Wi-Fi clients by VLAN and fold large switch groups", on: folding, toggle: toggleFold },
