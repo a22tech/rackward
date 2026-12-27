@@ -251,6 +251,7 @@ func (c *Collector) Fetch(ctx context.Context) (collector.Raw, error) {
 			})
 		})...)
 	}
+	c.labWalk(g, w)
 	if len(problems) > 0 {
 		raw["_missing.txt"] = []byte(strings.Join(problems, "\n") + "\n")
 	}
