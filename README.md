@@ -1,4 +1,24 @@
-# Rackward
+# Rackward Lab · v1.20.0-lab.5
+
+An independent fork of [Rackward v1.20.0](https://github.com/Bestbow35/rackward/tree/v1.20.0) for monitoring a segmented home network. Follow a switch port to the clients behind an access point, check guest disk usage and see which Wazuh agents have disconnected.
+
+[Lab source](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt) · [Release notes](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/CHANGELOG.md#v1200-lab5---2026-12-27) · [Install and update](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) · [SOC setup](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/deploy/SOC.md)
+
+| Area | What the lab adds |
+| --- | --- |
+| Network map | Cisco SNMPv3 VLAN tables and **Likely Wi-Fi** groups under manually added access points |
+| OpenWrt | Firewall rules with single values or lists of addresses and ports |
+| Proxmox | VM and container CPU, RAM, file system history and disk forecasts |
+| Security monitoring | Wazuh agent status, optional indexer totals and Suricata counters |
+| Operations | English SOC screens, opt-in alerts and a GitHub Actions updater for Linux AMD64 |
+
+**Already running the lab helper?** Open **SOC → Update from GitHub**. After the next scan, keep the device set to **Access point** and turn on **Fold clients** to see groups by VLAN. The switch can show where a MAC was learned. Only an association source can confirm Wi-Fi.
+
+**Branch guide** · This page is on `main`, the upstream baseline with fork documentation. Development and the updater use [`feature/snmp-vlan-openwrt`](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt).
+
+## Upstream Rackward guide
+
+The download links, demo images, CI badge and default installer commands below refer to Bestbow35/Rackward. Running the upstream updater can replace the lab binary.
 
 [![ci](https://github.com/Bestbow35/rackward/actions/workflows/ci.yml/badge.svg)](https://github.com/Bestbow35/rackward/actions/workflows/ci.yml)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-blue.svg)](LICENSE)
@@ -166,6 +186,8 @@ Sources and alert targets can also be written in `config.yaml`; [config.example.
 documents every setting.
 
 ## Updating
+
+**Lab users** · Use the [lab update instructions](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) to keep the SOC and VLAN features. The following steps install upstream releases.
 
 Rackward doesn't update itself. It asks once, in the app, whether to tell you about new releases; say yes and a
 banner appears on every page when there is one, and your alert targets get a message. The same steps as below are

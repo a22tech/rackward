@@ -1,5 +1,27 @@
 # Changelog
 
+Lab builds ship from [`feature/snmp-vlan-openwrt`](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt). See the [lab guide](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) for installation.
+
+## v1.20.0-lab.5 - 2026-12-27
+
+### Access points and VLANs
+
+- Changing a manually cabled unmanaged switch to **Access point** keeps known clients visible when the switch reports their MAC addresses on that port.
+- **Fold clients** groups inferred Wi-Fi clients by VLAN, including groups with one client. Open a group for the client list or choose **Show every client on the map**.
+- Rackward filters recognized Cisco AP identities and virtual router MACs. A client with a manual cable keeps its existing connection.
+- **Likely Wi-Fi** indicates an inference from the switch MAC table. This feature cannot confirm an SSID, signal strength, radio or roaming event.
+
+### SOC dashboard
+
+- The dashboard, history, forecasts, notification states and sensor diagnostics use English. The app translates known messages from older sensors and keeps Stockholm time.
+- Guests without a measured root file system no longer show a root disk forecast. Disk rows show the age of each reading.
+
+### Updating
+
+Use **SOC → Update from GitHub** with the configured lab helper. No database migration or new firewall rule is required for this upgrade. The Linux AMD64 [lab.5 build](https://github.com/a22tech/rackward/actions/runs/52025977991) includes regression tests for manual access points and VLAN grouping.
+
+## Upstream release history
+
 What changed in each Rackward release. Versions follow [semver](https://semver.org): `vMAJOR.MINOR.PATCH`.
 Each release gets a `## vX.Y.Z — YYYY-MM-DD` section before it's tagged: the release workflow attaches this file
 and uses the section as the release notes, and the app shows it under *What's new* after an upgrade
