@@ -1,4 +1,7 @@
 # internal/correlate — M1 (the hard part, plan §6)
+
+**Lab extension.** A manual AP cable lets [links.go](links.go) infer downstream clients from the switch forwarding table at FDB confidence 50. Known infrastructure and manually connected clients are filtered. The evidence includes the VLAN when available. This creates no confirmed wireless association. See [manual AP tests](manual_ap_test.go).
+
 Input: all Snapshots from one cycle (+ manual devices/links from the store via `CorrelateWith`, M8).
 Output: `Result` — one device per real thing, its interfaces and addresses, the links,
 plus `unresolved` evidence (LLDP/LACP pointing at nothing known) and `notes`
