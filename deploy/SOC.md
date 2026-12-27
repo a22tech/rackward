@@ -1,6 +1,17 @@
-# Rackward lab.4
+# SOC dashboard · v1.20.0-lab.5
 
-Use the lab.3 update button. This replaces only the binary. The existing Wazuh agent reader continues to use the manager API. No new database migration is needed. The service runs background checks once per minute even with the browser closed. History begins at installation and is stored in /var/lib/rackward/soc-history.json. Each graph retains up to seven days or 2100 points. Only positive growth over at least a day produces an estimate. A gap longer than two hours suppresses it. Log growth measures the net size of the log directory, including rotation.
+See [installation and updates](../LAB.md) for the binary and helper. Upgrading from lab.4 preserves the existing agent reader, sensors and history. The dashboard displays English messages and uses Stockholm time for activity and sample timestamps.
+
+## Read the dashboard
+
+- **Guest resources** uses Proxmox inventory for CPU and memory. For VM disk usage, enable the QEMU guest agent in Proxmox, run it inside the guest and verify `qm guest cmd VM_ID get-fsinfo` on the host. An unknown disk has no usable measurement. A root disk forecast requires a reading for `/`.
+- **Wazuh agents** uses a manager API reader with `agent:read`. Configure its HTTPS URL, account and trusted CA with `sudo /usr/local/sbin/rackward-lab setup` inside the Rackward guest. Agent status and indexer totals have separate credentials.
+- **SOC health** counts guest, agent, API, file system and available Suricata checks. Missing measurements can be excluded. A perfect score can coexist with an unavailable sensor.
+- **Suricata and Wazuh totals** require the optional sensors below. If you already have working lab.4 sensors, leave them installed. The dashboard translates their known error messages.
+
+## History and forecasts
+
+The service runs background checks once per minute even with the browser closed. History begins at installation and is stored in /var/lib/rackward/soc-history.json. Each graph retains up to seven days or 2100 points. Only positive growth over at least a day produces an estimate. A gap longer than two hours suppresses it. Log growth measures the net size of the log directory, including rotation.
 
 ## Notifications
 
@@ -12,7 +23,7 @@ The SOC loop records transitions, including disconnected agents, API failures, s
 
 On both Debian or Ubuntu VMs verify that /usr/bin/python3 -c 'import cryptography' works. If missing, install python3-cryptography with apt. The sensors require synchronized clocks and reachability to Rackward's existing web port. They send aggregate measurements only. The receiver accepts short, authenticated AES-GCM messages with per-VM keys. No listener is opened on either guest.
 
-Download soc-sensor.py from this directory and check its checksum against the installation instructions. On the Proxmox host as root, substitute your own IDs and URL in the following command.
+Download [soc-sensor.py](soc-sensor.py) from this directory. For the lab.5 script with LF line endings, compare `sha256sum soc-sensor.py` with `7115d9ae74f593af5977f028765e464be213859e10c144adeb637ba4e2daf7e4`. On the Proxmox host as root, substitute your own IDs and URL in the following command.
 
     python3 soc-sensor.py pve CT_ID RACKWARD_URL SURICATA_VM_ID WAZUH_VM_ID
 

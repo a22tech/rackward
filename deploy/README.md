@@ -1,4 +1,11 @@
 # deploy — M9 (decision 0018)
+
+## Lab deployment
+
+For this fork, follow [LAB.md](../LAB.md) and [SOC.md](SOC.md). Use the explicit `--binary` option for a local lab build. The standard release download selects upstream. The lab helper handles binary updates and manager polling. The optional guest timers send aggregate measurements. The lab.3 bundle scripts require their original archive and should not be used to update lab.5.
+
+## Standard deployment
+
 Rackward runs as a native binary under systemd (decision 0002).
 
 - `rackward.service` — the systemd unit: user `rackward`, `/etc/rackward/config.yaml` + `rackward.env`,
