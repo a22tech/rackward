@@ -4,21 +4,62 @@ Lab builds ship from [`feature/snmp-vlan-openwrt`](https://github.com/a22tech/ra
 
 ## v1.20.0-lab.5 - 2026-12-27
 
-### Access points and VLANs
+This entry covers **all five lab builds since upstream v1.20.0**. The first two builds added Cisco VLAN discovery and OpenWrt firewall support. Lab.3 introduced the SOC dashboard and updater. Lab.4 added history, alerts and guest sensors. Lab.5 restored clients under manual access points and completed the English SOC interface.
 
-- Changing a manually cabled unmanaged switch to **Access point** keeps known clients visible when the switch reports their MAC addresses on that port.
-- **Fold clients** groups inferred Wi-Fi clients by VLAN, including groups with one client. Open a group for the client list or choose **Show every client on the map**.
-- Rackward filters recognized Cisco AP identities and virtual router MACs. A client with a manual cable keeps its existing connection.
-- **Likely Wi-Fi** indicates an inference from the switch MAC table. This feature cannot confirm an SSID, signal strength, radio or roaming event.
+### Cisco switches and SNMPv3
 
-### SOC dashboard
+- Read per-VLAN MAC tables alongside the default table. Select **Cisco VLAN IDs (v3, optional)** in Sources or set `vlan_contexts: "10,20,30"` in YAML. Leave the field blank for the original behavior.
+- Validate up to 64 distinct VLAN IDs from 1 to 4094. Each selected `vlan-<ID>` context needs read access on the switch.
+- Resolve bridge ports using the VLAN's own interface mapping when available. Merge duplicate MAC/VLAN pairs while keeping the same MAC visible on different VLANs.
+- Check bridge access when a MAC table is empty. A readable bridge map allows an idle VLAN to return zero clients without a warning. Failed or unconfirmed reads identify the affected context.
+- Keep per-VLAN captures separate for replay and include them in the SNMP scrub and approval checks.
 
-- The dashboard, history, forecasts, notification states and sensor diagnostics use English. The app translates known messages from older sensors and keeps Stockholm time.
-- Guests without a measured root file system no longer show a root disk forecast. Disk rows show the age of each reading.
+### OpenWrt firewall compatibility
 
-### Updating
+- Fixed firewall discovery failing when OpenWrt returned a list where Rackward expected one string. The first fix covered `src_ip`. The expanded reader also accepts lists for `dest_ip`, `src_dip`, `src_dport` and `dest_port`.
+- A list on an unrelated traffic rule no longer blocks the entire port-forward read. Existing scalar values still work. No firewall rule rewrite is needed.
 
-Use **SOC → Update from GitHub** with the configured lab helper. No database migration or new firewall rule is required for this upgrade. The Linux AMD64 [lab.5 build](https://github.com/a22tech/rackward/actions/runs/52025977991) includes regression tests for manual access points and VLAN grouping.
+### Access points and the network map
+
+- Changing a manually cabled device from **Unmanaged switch** to **Access point** keeps known clients visible when the switch learns their MACs on the AP port.
+- Enable **Fold clients** to group clients by VLAN, including single-client groups. Open a group for the list or select **Show every client on the map**. Missing VLAN information appears as **VLAN unknown**.
+- Exclude recognized Cisco AP identities and virtual router MACs from inferred clients. Preserve explicit client cables and skip ports that appear to lead to another switch or router.
+- **Likely Wi-Fi** means the connection was inferred from the switch MAC table. It cannot confirm a wireless association, SSID, signal strength, radio or roaming event.
+
+### SOC dashboard and Proxmox
+
+- Added **SOC** under Monitoring with a start-page option, manual refresh and automatic refresh every 30 seconds. The summary shows running guests, disk warnings and disconnected Wazuh agents alongside the number measured.
+- Reuse Proxmox inventory to show VM and LXC status, CPU, used RAM and total memory. Exclude templates and flag stale readings.
+- Show root disk usage first, with other file systems available on demand. Each row shows the age of its reading. Missing VM measurements link to Health for troubleshooting the QEMU guest agent.
+- Added an operational health score with expandable checks. Missing disk and sensor readings can be excluded, so a score of 100 does not guarantee complete monitoring coverage.
+- Added an activity feed for device discoveries, availability changes, guest starts and stops, SOC incidents and recoveries.
+
+### History and disk forecasts
+
+- Background checks run every minute, including when the browser is closed. View CPU, RAM and file system history over one hour, 24 hours or seven days. Local history retains up to seven days or 2,100 samples per series.
+- Estimate time to a full disk from at least 12 samples spanning 24 hours of positive growth. A gap over two hours suppresses the forecast. Guests without a measured root file system no longer show a root forecast.
+
+### Wazuh and Suricata
+
+- Read agent ID, name, connection status and last keepalive through the Wazuh manager API using a read-only account and a trusted CA. List inactive agents first and distinguish an unavailable manager from a disconnected agent.
+- Added an optional local Wazuh indexer sensor for 24-hour findings and monitor alerts by severity. These totals use separate indexer credentials and can differ from one another.
+- Added an optional Suricata sensor for service status, captured packets, kernel drops, log directory size and daily log growth. Counters are cumulative since startup. Stale sensor readings become unavailable after three minutes.
+- Added a Proxmox installer for guest services and timers through the QEMU guest agent. Sensors send authenticated, encrypted aggregate samples with separate keys to Rackward's existing web port. They open no new guest listener.
+
+### Notifications and English interface
+
+- Opt in through **Alerts** by naming destinations `soc-ntfy`, `soc-discord` or `soc-telegram`. The dashboard shows configured channels and queued messages.
+- Send notifications on agent disconnection, Wazuh API failure, Suricata stopping, disk usage reaching 80% or 90%, and recovery. Failed deliveries get up to four attempts. Existing Health rules keep their own thresholds.
+- Standardized SOC labels, forecasts, notification text, history and sensor diagnostics in English. Known messages from earlier sensors and saved history are translated. Timestamps retain Stockholm time.
+
+### Installation, updates and tests
+
+- Added a dedicated Linux AMD64 build workflow and Docker build. The GitHub Actions package includes the executable, matching source, checksums, license and third-party notices.
+- Added a systemd helper for manager polling and **SOC → Update from GitHub**. A configured helper checks successful pushes from the fork's lab branch, verifies the artifact and executable, and restores the previous binary if the restarted service fails its health check.
+- Updates replace the executable only. Existing helper settings and guest sensors stay in place. The lab.4 to lab.5 upgrade requires no database migration or additional firewall rules.
+- Added tests for VLAN reads and replay, OpenWrt list responses, Proxmox samples, SOC history and thresholds, updater behavior, manual AP discovery and map grouping. Updated the installation, network, SOC and developer guides.
+
+[Lab installation and rollback](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) · [Network setup](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/docs/setup-guide.md#9-generic-snmp-devices) · [SOC setup](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/deploy/SOC.md) · [Lab builds](https://github.com/a22tech/rackward/actions/workflows/lab.yml)
 
 ## Upstream release history
 
