@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"github.com/Bestbow35/rackward/internal/collector/proxmox"
+	"github.com/Bestbow35/rackward/internal/lab"
 	"net/http"
 	"os"
 )
@@ -30,12 +31,21 @@ func (s *server) soc(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 202, map[string]bool{"queued": true})
 		return
 	}
+	if r.URL.Path == "/api/soc/network" {
+		writeJSON(w, 200, lab.Read())
+		return
+	}
 	answer := map[string]any{"version": s.build.Version, "guests": proxmox.SOCGuests(), "enabled": err == nil}
 	for _, key := range []string{"wazuh", "update"} {
 		if buf, e := os.ReadFile("/run/rackward-lab/" + key + ".json"); e == nil && json.Valid(buf) {
 			answer[key] = json.RawMessage(buf)
 		}
 	}
-	socDetails(r.Context(), s.data, answer)
+	if r.URL.Path != "/api/soc/status" {
+		socDetails(r.Context(), s.data, answer)
+	} else {
+		delete(answer, "guests")
+		delete(answer, "wazuh")
+	}
 	writeJSON(w, 200, answer)
 }

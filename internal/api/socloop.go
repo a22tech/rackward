@@ -2,7 +2,7 @@ package api
 
 import (
 	"context"
-	"encoding/json"
+
 	"io"
 	"log/slog"
 	"net/http"
@@ -15,6 +15,7 @@ import (
 
 	"github.com/Bestbow35/rackward/internal/alert"
 	"github.com/Bestbow35/rackward/internal/collector/proxmox"
+	"github.com/Bestbow35/rackward/internal/lab"
 	"github.com/Bestbow35/rackward/internal/store"
 )
 
@@ -22,14 +23,9 @@ const socPath = "/var/lib/rackward/soc-history.json"
 
 var socSensorLock sync.Mutex
 
-func socSensorFile(key string) string { return "/var/lib/rackward/soc-" + key + ".json" }
-func socRead(path string, v any) bool {
-	b, e := os.ReadFile(path)
-	return e == nil && json.Unmarshal(b, v) == nil
-}
 func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("sensor")
-	if s.auth.cfg.Demo || s.auth.cfg.Mode != AuthPassword || (name != "ids" && name != "index") {
+	if s.auth.cfg.Demo || s.auth.cfg.Mode != AuthPassword || (name != "ids" && name != "index" && name != "pve") {
 		w.WriteHeader(404)
 		return
 	}
@@ -38,7 +34,7 @@ func (s *server) socSensor(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(404)
 		return
 	}
-	packet, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
+	packet, e := io.ReadAll(http.MaxBytesReader(w, r.Body, 65536))
 	if e != nil {
 		w.WriteHeader(400)
 		return
@@ -75,7 +71,7 @@ func socDetails(ctx context.Context, d Data, out map[string]any) {
 			}
 		}
 	}
-	for _, key := range []string{"ids", "index"} {
+	for _, key := range []string{"ids", "index", "pve"} {
 		var sample socSample
 		if socRead(socSensorFile(key), &sample) {
 			sample.Error = socEnglish.Replace(sample.Error)
@@ -87,6 +83,16 @@ func socDetails(ctx context.Context, d Data, out map[string]any) {
 		m.Feed = append(m.Feed, socEntry{ev.TS.Unix(), ev.Summary})
 	}
 	sort.SliceStable(m.Feed, func(i, j int) bool { return m.Feed[i].At > m.Feed[j].At })
+	out["network"] = lab.Read()
+	out["drift"] = m.Drift
+	opt := lab.Settings()
+	out["policy"] = opt.Expected
+	out["ignore"] = opt.IgnoreAgents
+	out["snapshotDays"] = opt.SnapshotDays
+	out["idleMinutes"] = opt.IdleMinutes
+	out["probe"] = opt.Probe
+	activity, _ := strconv.ParseInt(m.States["packet-change"], 10, 64)
+	out["lastTraffic"] = activity
 	out["series"] = m.Series
 	out["feed"] = m.Feed
 	out["days"] = forecast
@@ -150,6 +156,40 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 		st, err := d.LoadState(db)
 		cancel()
 		if err == nil && st != nil {
+			if m.Known == nil {
+				m.Known = map[string]int64{}
+			}
+			baseline := m.States["mac-ready"] != ""
+			byDevice := map[string][]string{}
+			for _, iface := range st.Interfaces {
+				if iface.MAC != "" {
+					byDevice[iface.DeviceID] = append(byDevice[iface.DeviceID], iface.MAC)
+				}
+			}
+			for _, d := range st.Devices {
+				if !d.Present {
+					continue
+				}
+				for _, mac := range append(byDevice[d.ID], d.MACs...) {
+					if mac == "" {
+						continue
+					}
+					if baseline && m.Known[mac] == 0 {
+						m.log(now, "New MAC · "+d.Name+" · "+mac+" · "+d.MgmtIP)
+						m.notice(now, "New network device detected")
+					}
+					m.Known[mac] = now
+				}
+			}
+			if len(m.Known) > 0 {
+				m.States["mac-ready"] = "yes"
+			}
+			for mac, v := range m.Known {
+				if now-v > 90*86400 {
+					delete(m.Known, mac)
+				}
+			}
+			m.state(now, "conflicts", condition(len(st.Conflicts) > 0, "IP conflict"), "IPAM", true)
 			for _, h := range st.Health {
 				if h.Kind != "filesystem" || h.Detail["vmid"] == nil || h.UsedPct == nil || now-h.ReadAt.Unix() > 2100 {
 					continue
@@ -199,6 +239,7 @@ func RunSOC(ctx context.Context, d Data, l *alert.Loop) error {
 				m.sample("logs", ids.At, float64(*ids.LogBytes))
 			}
 		}
+		m.operations(ctx, now)
 		m.Last = now
 		if err := socSave(socPath, &m); err != nil {
 			slog.Warn("SOC history unavailable", "err", err)

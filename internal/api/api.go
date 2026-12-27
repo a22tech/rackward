@@ -334,6 +334,8 @@ func build(d Deps) (http.Handler, []string) {
 	api("GET /api/health", s.health)
 	handle("POST /lab-sample/{sensor}", s.socSensor)
 	api("GET /api/soc", s.soc)
+	api("GET /api/soc/status", s.soc)
+	api("GET /api/soc/network", s.soc)
 	api("POST /api/soc/update", s.soc)
 	api("GET /api/devices/{id}", s.device)
 	api("GET /api/events", s.events)

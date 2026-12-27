@@ -12,7 +12,25 @@ import (
 	"time"
 )
 
+type Incident struct {
+	Time, Src, Dst, Category, Signature string
+	Severity                            int
+}
+type Volume struct {
+	Name           string
+	Data, Metadata float64
+}
+type SnapshotAge struct {
+	Guest, Name string
+	Created     int64
+}
 type socSample struct {
+	Incidents                                  []Incident
+	LastEvent                                  int64
+	Logs                                       map[string]int64
+	Vulns                                      map[string]map[string]int64
+	Volumes                                    []Volume
+	Snapshots                                  []SnapshotAge
 	At                                         int64
 	Running                                    *bool
 	Drops, Packets, LogBytes, Alerts, Findings *int64
@@ -33,6 +51,10 @@ type socPoint struct {
 	Value float64
 }
 type socMemory struct {
+	Config map[string]map[string]string
+	Drift  []socEntry
+	Known  map[string]int64
+
 	Series   map[string][]socPoint
 	Feed     []socEntry
 	States   map[string]string
@@ -194,3 +216,9 @@ func socSave(path string, v any) error {
 }
 func socNum(n any) string { return fmt.Sprint(n) }
 func socNow() int64       { return time.Now().Unix() }
+
+func socSensorFile(key string) string { return "/var/lib/rackward/soc-" + key + ".json" }
+func socRead(path string, v any) bool {
+	b, e := os.ReadFile(path)
+	return e == nil && json.Unmarshal(b, v) == nil
+}
