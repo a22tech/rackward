@@ -1,4 +1,7 @@
 # web — React + TypeScript + Vite (M3, M4; redesign + racks: decision 0019)
+
+**Lab extension.** [SOCPage.tsx](src/SOCPage.tsx) and [SOCInsights.tsx](src/SOCInsights.tsx) render guest resources, sensor totals, history and notifications. [fold.ts](src/fold.ts) groups inferred AP clients by VLAN when **Fold clients** is on. Run `npm test -- src/fold.test.ts` from this directory to check grouping.
+
 Built to `web/dist/` (`make web` = `npm ci && npm run build`) and embedded into the binary with
 `go:embed`. Versions are pinned exactly in `package.json` (policy in
 `docs/dependencies.md`). Decision 0009 explains the choices.
