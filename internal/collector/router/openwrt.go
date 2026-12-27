@@ -188,6 +188,7 @@ func (c *OpenWrt) Fetch(ctx context.Context) (collector.Raw, error) {
 	} else if cfg != nil {
 		raw[OwConfig] = cfg
 	}
+	labRouter(c.Name(), c.host, raw[OwDevices], raw[OwIfaces], uci["firewall"])
 	stamp(raw, c.host, c.now(), missing)
 	return raw, nil
 }
