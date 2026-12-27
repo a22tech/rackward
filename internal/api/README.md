@@ -1,4 +1,7 @@
 # internal/api — M0 (/healthz), M3 (REST + SSE + login), M4 (ports), M5 (services), M6 (alerts), M6b (media), M7 (health), M8 (manual), racks, M10 (start page)
+
+**Lab extension.** `GET /api/soc` serves the dashboard and `POST /api/soc/update` requests an update through the installed helper. The separate `POST /lab-sample/{sensor}` receiver handles authenticated guest samples for `ids` and `index`. See [SOC deployment](../../deploy/SOC.md).
+
 Stdlib `net/http` with Go 1.22+ patterns. JSON errors: `{"error": "..."}`. Serves the embedded
 `web/dist` for every non-API path (SPA fallback to index.html). Decision 0009 has the reasoning.
 
