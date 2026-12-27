@@ -1,12 +1,12 @@
-# Rackward Lab · v1.20.0-lab.5
+# Rackward Lab · v1.20.0-lab.6
 
 This fork builds Linux AMD64 binaries from [`feature/snmp-vlan-openwrt`](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt). The upstream base is [v1.20.0](https://github.com/Bestbow35/rackward/tree/v1.20.0). See [release notes](CHANGELOG.md), [network setup](docs/setup-guide.md) and [SOC setup](deploy/SOC.md).
 
 ## Update an existing lab installation
 
 1. Keep a restorable copy of the binary, `/etc/rackward` and `/var/lib/rackward` including the database and matching `secret.key`. Keep helper credentials and sensor keys private.
-2. Open **SOC → Update from GitHub**. The helper selects the latest successful push to this branch from [lab.yml](https://github.com/a22tech/rackward/actions/workflows/lab.yml). It checks the artifact digest, build identity and binary checksum. Updates replace the executable and restart Rackward. Guest scripts and helper files stay in place.
-3. Refresh the browser. Confirm the installed run in SOC and check `/usr/local/bin/rackward version` on the Rackward host. The original [lab.5 build](https://github.com/a22tech/rackward/actions/runs/52025977991) reports `v1.20.0-lab.5`. A later documentation build can have a different run ID.
+2. Open **Settings → Update from GitHub** (under **SOC** through lab.5). The helper selects the latest successful push to this branch from [lab.yml](https://github.com/a22tech/rackward/actions/workflows/lab.yml). It checks the artifact digest, build identity and binary checksum. Updates replace the executable and restart Rackward. Guest scripts and helper files stay in place.
+3. Refresh the browser. Confirm the installed run in Settings and check `/usr/local/bin/rackward version`. Follow the [Operations guide](deploy/SOC.md) to enable additional sensors.
 4. On **Map**, select the manual AP and check its cable to the switch. Enable **Fold clients** and wait for a fresh scan. Review **Likely Wi-Fi** groups against the switch MAC table.
 
 If the button is disabled, check the helper installation and `systemctl status rackward-lab.path`. Run `sudo /usr/local/sbin/rackward-lab setup` on the Rackward host to configure a token with Actions read access to this repository. Leave unrelated prompts empty to keep their settings. The helper needs outbound GitHub access. The workflow retains artifacts for 14 days. An expired artifact requires a new successful push or a local build.

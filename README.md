@@ -1,8 +1,8 @@
-# Rackward Lab · v1.20.0-lab.5
+# Rackward Lab · v1.20.0-lab.6
 
 An independent fork of [Rackward v1.20.0](https://github.com/Bestbow35/rackward/tree/v1.20.0) for monitoring a segmented home network. Follow a switch port to the clients behind an access point, check guest disk usage and see which Wazuh agents have disconnected.
 
-[Lab source](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt) · [Release notes](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/CHANGELOG.md#v1200-lab5---2026-12-27) · [Install and update](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) · [SOC setup](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/deploy/SOC.md)
+[Lab source](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt) · [Release notes](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/CHANGELOG.md#v1200-lab6---2026-12-27) · [Install and update](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) · [SOC setup](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/deploy/SOC.md)
 
 | Area | What the lab adds |
 | --- | --- |
@@ -10,9 +10,9 @@ An independent fork of [Rackward v1.20.0](https://github.com/Bestbow35/rackward/
 | OpenWrt | Firewall rules with single values or lists of addresses and ports |
 | Proxmox | VM and container CPU, RAM, file system history and disk forecasts |
 | Security monitoring | Wazuh agent status, optional indexer totals and Suricata counters |
-| Operations | English SOC screens, opt-in alerts and a GitHub Actions updater for Linux AMD64 |
+| Operations | Link utilization, policy changes, sensor freshness, device history and a wallboard |
 
-**Already running the lab helper?** Open **SOC → Update from GitHub**. After the next scan, keep the device set to **Access point** and turn on **Fold clients** to see groups by VLAN. The switch can show where a MAC was learned. Only an association source can confirm Wi-Fi.
+**Already running the lab helper?** On lab.5 use **SOC → Update from GitHub**. From lab.6 use **Settings → Update from GitHub**. After the next scan, keep the device set to **Access point** and turn on **Fold clients** to see groups by VLAN. The switch can show where a MAC was learned. Only an association source can confirm Wi-Fi.
 
 For this branch use [the lab build guide](LAB.md) and [the network setup guide](docs/setup-guide.md). The [lab workflow](.github/workflows/lab.yml) sets the binary version independently of the upstream `VERSION` file.
 
