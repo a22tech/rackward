@@ -1,4 +1,7 @@
 # collector/snmp — M8 (decision 0017)
+
+**Lab extension.** [vlan.go](vlan.go) adds opt-in SNMPv3 contexts to the default walk. Each selected VLAN has a separate `vlan-<ID>.txt` capture and bridge-port mapping. The merge retains distinct MAC/VLAN pairs. See [setup section 9](../../../docs/setup-guide.md#9-generic-snmp-devices) for limits and troubleshooting.
+
 Any device that answers SNMP v1, v2c or v3. **Read-only:** GET, GETNEXT (v1) and GETBULK only; there is no SET
 code. Access setup: `docs/setup-guide.md` §9. Fixtures: `testdata/snmp/`.
 
