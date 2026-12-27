@@ -2,6 +2,20 @@
 
 Lab builds ship from [`feature/snmp-vlan-openwrt`](https://github.com/a22tech/rackward/tree/feature/snmp-vlan-openwrt). See the [lab guide](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/LAB.md) for installation.
 
+## v1.20.0-lab.6 - 2026-12-27
+
+### Operations and Settings
+
+- Open Operations for Overview, Network, Security, Infrastructure, Devices and Wallboard. The topology map remains a separate workspace. GitHub updates and build status now live in Settings.
+- Review historical CPU and memory percentiles, disk forecasts, backup status and certificate information. An optional Proxmox sensor reports thin pool data, metadata and snapshot ages.
+- See sampled port rates and link utilization on the map, Cisco PoE readings, address usage, newly observed MACs and port changes. A compatible Cisco controller can report associated stations through an optional SNMPv3 source.
+- Compare explicit OpenWrt zone permissions against expected policy and review selected switch and firewall changes. An optional ping target supplies latency and loss measurements.
+- Track Suricata packet activity, drops, log growth and recent EVE alert metadata. Check the latest Wazuh finding and per-agent vulnerability counts when available.
+
+### Upgrade
+
+Use SOC → Update from GitHub on lab.5, then refresh. Future updates are under Settings. Existing sensors retain their previous coverage. For the new fields, follow the [sensor guide](https://github.com/a22tech/rackward/blob/feature/snmp-vlan-openwrt/deploy/SOC.md). No public endpoint is required.
+
 ## v1.20.0-lab.5 - 2026-12-27
 
 This entry covers **all five lab builds since upstream v1.20.0**. The first two builds added Cisco VLAN discovery and OpenWrt firewall support. Lab.3 introduced the SOC dashboard and updater. Lab.4 added history, alerts and guest sensors. Lab.5 restored clients under manual access points and completed the English SOC interface.
