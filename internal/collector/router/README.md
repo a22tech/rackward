@@ -1,4 +1,7 @@
 # collector/router — M13 (decision 0028)
+
+**Lab extension.** The OpenWrt UCI reader accepts scalar and list values for `src_ip`, `dest_ip`, `src_dip`, `src_dport` and `dest_port`. A list on an unrelated rule no longer prevents decoding the firewall response. See [the regression test](openwrt_list_test.go).
+
 Routers and firewalls: `openwrt`, `opnsense`, `pfsense`. Three kinds, one package. Each reader parses its answers
 into one vendor-neutral `info`, and `build` (router.go) turns that into the snapshot, so the three behave the same.
 
