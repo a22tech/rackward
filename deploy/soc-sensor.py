@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-"""Run the installer on PVE. Only aggregated metrics leave the guests."""
+"""Run the installer on PVE. Lab.6 includes selected event fields and local resource metrics."""
 import base64, getpass, json, os, re, ssl, subprocess, sys, tempfile, time
 from pathlib import Path
 import urllib.request, urllib.parse
@@ -26,6 +26,94 @@ def parse_stats(text):
             result[label]=int(match[1])
     return result
 
+def recent_alerts(path):
+    events=[]
+    with path.open('rb') as f:
+        f.seek(max(0,path.stat().st_size-2097152))
+        for line in reversed(f.read(2097152).splitlines()):
+            try:
+                row=json.loads(line)
+                if row.get('event_type')!='alert':
+                    continue
+                a=row['alert']
+                events.append(dict(Time=str(row['timestamp'])[:40],Src=str(row['src_ip'])[:48],Dst=str(row['dest_ip'])[:48],Category=str(a.get('category',''))[:72],Signature=str(a['signature'])[:140],Severity=int(a['severity'])))
+                if len(events)==20:
+                    break
+            except (ValueError,TypeError,KeyError,AttributeError):
+                continue
+    return events
+
+def log_sizes(root):
+    try:
+        sizes={p.name:p.stat().st_size for p in root.iterdir() if p.is_file() and not p.is_symlink() and p.suffix in ('.log','.json')}
+        return dict(sorted(sizes.items(), key=lambda item:-item[1])[:10])
+    except OSError:
+        return {}
+
+def host_sample():
+    out={'Volumes':[],'Snapshots':[]}
+    try:
+        data=json.loads(run('lvs','--reportformat','json','-o','vg_name,lv_name,lv_attr,data_percent,metadata_percent'))
+        for row in data['report'][0]['lv']:
+            if row['lv_attr'].startswith('t'):
+                out['Volumes'].append(dict(Name=row['vg_name']+'/'+row['lv_name'],Data=float(row['data_percent']),Metadata=float(row['metadata_percent'])))
+    except Exception:
+        out['Error']='Thin pool sample unavailable'
+    try:
+        node=run('hostname','-s').decode().strip()
+        for kind in ['qemu','lxc']:
+            prefix='/nodes/'+node+'/'+kind
+            for vm in json.loads(run('pvesh','get',prefix,'--output-format','json')):
+                ident=str(int(vm['vmid']))
+                for snap in json.loads(run('pvesh','get',prefix+'/'+ident+'/snapshot','--output-format','json')):
+                    if snap.get('snaptime') and snap['name']!='current':
+                        out['Snapshots'].append(dict(Guest=kind+'/'+ident,Name=snap['name'],Created=int(snap['snaptime'])))
+        if len(out['Snapshots'])>150:
+            out['Snapshots']=sorted(out['Snapshots'],key=lambda x:x['Created'])[:150]
+            out['Error']='Only the oldest 150 snapshots are shown'
+    except Exception:
+        out['Error']='Incomplete snapshot inventory'
+    return out
+
+def install_host(ct,url):
+    if not ct.isdigit() or not re.fullmatch(r'https?://[a-zA-Z0-9.-]+(:[0-9]+)?',url):
+        raise SystemExit('Invalid target')
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    if b'lab.6' not in run('pct','exec',ct,'--','/usr/local/bin/rackward','version'):
+        raise SystemExit('Upgrade to lab.6 first')
+    if APP.exists() and (not (CONF/'target').exists() or (CONF/'target').read_text().splitlines()[0]!='pve'):
+        raise SystemExit('Another sensor already exists here')
+    key=os.urandom(32)
+    guest_install(dict(kind='pve',url=url,key=base64.b64encode(key),code=base64.b64encode(Path(__file__).read_bytes())))
+    with tempfile.NamedTemporaryFile(dir='/root') as f:
+        f.write(key)
+        f.flush()
+        run('pct','push',ct,f.name,'/etc/rackward/soc-pve.key','--perms','0640')
+    run('pct','exec',ct,'--','chown','root:rackward','/etc/rackward/soc-pve.key')
+    print('Host sensor installed')
+
+def extra_index(read,out,errors):
+    try:
+        result=read('/wazuh-findings-v5-*/_search',{'size':0,'aggs':{'last':{'max':{'field':'@timestamp'}}}})
+        latest=result['aggregations']['last']['value']
+        if latest:
+            out['LastEvent']=int(latest/1000)
+    except Exception:
+        errors.append('Finding timestamp unavailable')
+    try:
+        aggs={'hosts':{'terms':{'field':'agent.name','size':128},'aggs':{'levels':{'terms':{'field':'vulnerability.severity','size':12}}}}}
+        result=read('/wazuh-states-vulnerabilities-*/_search',{'size':0,'aggs':aggs})
+        if result['_shards']['failed'] or not result['_shards']['total']:
+            raise ValueError()
+        hosts=result['aggregations']['hosts']
+        if hosts['sum_other_doc_count']:
+            errors.append('Vulnerability list truncated')
+        out['Vulns']={b['key']:{k['key'].lower():k['doc_count'] for k in b['levels']['buckets']} for b in hosts['buckets']}
+    except Exception:
+        errors.append('Vulnerability index unavailable')
+    out['Logs']=log_sizes(Path('/var/log/wazuh-indexer'))
+    out['Logs'].update(log_sizes(Path('/var/wazuh-manager/logs')))
+
 def ids():
     root=Path('/var/log/suricata')
     out={'Running':subprocess.run(['systemctl','is-active','--quiet','suricata.service']).returncode==0}
@@ -38,6 +126,11 @@ def ids():
                 out.update(parse_stats(f.read().decode(errors='replace')))
     except (OSError,subprocess.CalledProcessError):
         pass
+    out['Logs']=log_sizes(root)
+    try:
+        out['Incidents']=recent_alerts(root/'eve.json')
+    except OSError:
+        out['Error']='EVE alerts unavailable'
     if 'Drops' not in out:
         out['Error']='No recent kernel_drops sample in stats.log'
     return out
@@ -91,6 +184,7 @@ def index():
         out.update(Alerts=sum(levels.values()),Levels=dict(levels))
     except Exception as e:
         errors.append('Alerts: '+type(e).__name__)
+    extra_index(read,out,errors)
     if errors:
         out['Error']=' · '.join(errors)
     return out
@@ -99,7 +193,7 @@ def collect():
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     kind,url=(CONF/'target').read_text().splitlines()
     try:
-        data=ids() if kind=='ids' else index()
+        data=ids() if kind=='ids' else host_sample() if kind=='pve' else index()
     except Exception as e:
         data={'Error':type(e).__name__}
     data['At']=int(time.time())
@@ -109,7 +203,7 @@ def collect():
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=10) as r:
         if r.status!=204:
             raise RuntimeError('sensor rejected')
-    print(data)
+    print(kind,data.get('Error','sample delivered'))
 
 def setup():
     host=input('Local indexer TLS host or IP (without port): ').strip()
@@ -163,8 +257,8 @@ def pve(ct,url,ids_vm,index_vm):
     if not all(i.isdigit() for i in [ct,ids_vm,index_vm]) or len(set([ct,ids_vm,index_vm]))!=3:
         raise SystemExit('Use three different numeric IDs')
     version=run('pct','exec',ct,'--','/usr/local/bin/rackward','version')
-    if not any(tag in version for tag in (b'lab.4',b'lab.5')):
-        raise SystemExit('Upgrade to lab.4 first')
+    if b'lab.6' not in version:
+        raise SystemExit('Upgrade to lab.6 first')
     def guest(vm,cmd,data=None):
         args=['qm','guest','exec',vm,'--timeout','60']
         if data is not None:
@@ -185,10 +279,12 @@ def pve(ct,url,ids_vm,index_vm):
             run('pct','push',ct,f.name,'/etc/rackward/soc-'+kind+'.key','--perms','0640')
         run('pct','exec',ct,'--','chown','root:rackward','/etc/rackward/soc-'+kind+'.key')
         print('Configured',kind,'on VM',vm)
-    print('Run sudo /usr/local/sbin/rackward-metrics setup on the indexer VM.')
+    print('On first install only, run sudo /usr/local/sbin/rackward-metrics setup on the indexer VM.')
 
 if __name__=='__main__':
-    if sys.argv[1]=='pve':
+    if sys.argv[1]=='host':
+        install_host(*sys.argv[2:])
+    elif sys.argv[1]=='pve':
         pve(*sys.argv[2:])
     elif sys.argv[1]=='setup':
         setup()
